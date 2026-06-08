@@ -1,0 +1,7 @@
+{
+  "_comment": "XARC Agent configuration file. Edit this before running Agent.exe on each trainee machine.",
+  "machineId": "DESKTOP-XARC01",
+  "apiKey": "xarc-agent-secret-key-2026",
+  "backendUrl": "http://localhost:3001",
+  "statusReportUrl": "http://localhost:3001/commands"
+}

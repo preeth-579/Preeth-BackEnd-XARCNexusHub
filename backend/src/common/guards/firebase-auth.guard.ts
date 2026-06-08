@@ -19,7 +19,7 @@ export class FirebaseAuthGuard implements CanActivate {
     try {
       // Verify Firebase ID Token
       const decodedToken = await firebaseAdmin.auth().verifyIdToken(token);
-      
+
       // Look up user in PostgreSQL
       const user = await this.prisma.user.findUnique({
         where: { email: decodedToken.email },
@@ -37,6 +37,17 @@ export class FirebaseAuthGuard implements CanActivate {
         });
         user.firebaseUid = decodedToken.uid;
       }
+
+      // Fire-and-forget: update lastSeenAt for session activity tracking
+      // Intentionally not awaited — we do NOT want this to slow down the request
+      this.prisma.user
+        .update({
+          where: { id: user.id },
+          data: { lastSeenAt: new Date() },
+        })
+        .catch(() => {
+          // Silently ignore — non-critical session tracking
+        });
 
       // Attach user to request
       request.user = {

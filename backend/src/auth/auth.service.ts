@@ -1,10 +1,10 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { firebaseAdmin } from '../firebase/firebase-admin';
 
 @Injectable()
 export class AuthService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   private getRedirectPath(role: string): string {
     const paths = {
@@ -66,10 +66,32 @@ export class AuthService {
     }
   }
 
+  async logout(userId: string, firebaseUid: string) {
+    try {
+      // Record the final lastSeenAt before the session ends
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { lastSeenAt: new Date() },
+      });
+
+      // Revoke all Firebase refresh tokens for this user.
+      // This invalidates ALL active sessions across ALL devices.
+      // The frontend must still call Firebase signOut() to clear local state.
+      if (firebaseUid) {
+        await firebaseAdmin.auth().revokeRefreshTokens(firebaseUid);
+      }
+
+      return { success: true, message: 'Logged out successfully' };
+    } catch (error) {
+      // Do not expose internal errors — logout should always feel successful
+      return { success: true, message: 'Logged out successfully' };
+    }
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, role: true, createdAt: true },
+      select: { id: true, email: true, role: true, createdAt: true, lastSeenAt: true },
     });
 
     if (!user) {

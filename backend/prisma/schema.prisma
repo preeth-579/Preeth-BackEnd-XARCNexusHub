@@ -11,10 +11,50 @@ datasource db {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  firebaseUid   String?  @unique
-  email         String   @unique
+  id            String            @id @default(cuid())
+  firebaseUid   String?           @unique
+  email         String            @unique
   password      String?
   role          String
-  createdAt     DateTime @default(now())
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  lastSeenAt    DateTime?
+  commands      TrainingCommand[] @relation("TraineeCommands")
+  issuedCommands TrainingCommand[] @relation("IssuedCommands")
+}
+
+// Registry of XR training modules available for dispatch
+model TrainingModule {
+  id             String            @id @default(cuid())
+  name           String
+  executablePath String            // Absolute path to .exe on trainee machine
+  description    String?
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  commands       TrainingCommand[]
+}
+
+// A command dispatched by an admin to a trainee machine
+model TrainingCommand {
+  id           String          @id @default(cuid())
+  traineeId    String
+  trainee      User            @relation("TraineeCommands", fields: [traineeId], references: [id])
+  moduleId     String
+  module       TrainingModule  @relation(fields: [moduleId], references: [id])
+  issuedById   String
+  issuedBy     User            @relation("IssuedCommands", fields: [issuedById], references: [id])
+  machineId    String          // Target agent machine ID (from agent.config.json)
+  status       CommandStatus   @default(PENDING)
+  errorMessage String?         // Populated if status = FAILED
+  issuedAt     DateTime        @default(now())
+  executedAt   DateTime?
+  completedAt  DateTime?
+}
+
+enum CommandStatus {
+  PENDING
+  EXECUTING
+  COMPLETED
+  FAILED
 }

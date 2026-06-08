@@ -18,6 +18,18 @@ export class AuthController {
     return this.authService.syncUser(token, role);
   }
 
+  /**
+   * POST /auth/logout
+   * Requires a valid Firebase ID Token in the Authorization header.
+   * Revokes all Firebase refresh tokens (invalidates all devices) and
+   * records the final lastSeenAt timestamp in the database.
+   */
+  @Post('logout')
+  @UseGuards(FirebaseAuthGuard)
+  async logout(@CurrentUser() user: any) {
+    return this.authService.logout(user.sub, user.firebaseUid);
+  }
+
   @Get('me')
   @UseGuards(FirebaseAuthGuard)
   getMe(@CurrentUser() user: any) {
